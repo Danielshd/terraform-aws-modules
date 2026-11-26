@@ -6,26 +6,53 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 }
 
 provider "aws" {
   region = var.aws_region
+
+  default_tags {
+    tags = {
+      Project   = "terraform-aws-modules"
+      ManagedBy = "terraform"
+    }
+  }
+}
+
+data "aws_availability_zones" "available" {
+  state = "available"
+}
+
+# Latest Amazon Linux 2023 AMI in the selected region (no hardcoded AMI IDs)
+data "aws_ami" "al2023" {
+  most_recent = true
+  owners      = ["amazon"]
+
+  filter {
+    name   = "name"
+    values = ["al2023-ami-*-x86_64"]
+  }
 }
 
 module "vpc" {
   source            = "./modules/vpc"
-  vpc_cidr          = "10.0.0.0/16"
-  subnet_cidr       = "10.0.1.0/24"
-  availability_zone = "us-east-1a"
+  vpc_cidr          = var.vpc_cidr
+  subnet_cidr       = var.subnet_cidr
+  availability_zone = data.aws_availability_zones.available.names[0]
 }
 
 module "ec2" {
-  source        = "./modules/ec2"
-  ami_id        = "ami-0c02fb55956c7d316"
-  instance_type = "t2.micro"
-  subnet_id     = module.vpc.subnet_id
-  vpc_id        = module.vpc.vpc_id
+  source          = "./modules/ec2"
+  ami_id          = data.aws_ami.al2023.id
+  instance_type   = var.instance_type
+  subnet_id       = module.vpc.subnet_id
+  vpc_id          = module.vpc.vpc_id
+  ssh_cidr_blocks = var.ssh_cidr_blocks
 }
 
 module "s3" {
