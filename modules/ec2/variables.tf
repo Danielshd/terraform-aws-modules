@@ -24,7 +24,7 @@ variable "vpc_id" {
 }
 
 variable "ssh_cidr_blocks" {
-  description = "CIDRs allowed to SSH. Empty = no SSH ingress."
+  description = "CIDRs allowed to SSH. Empty = no SSH ingress (use SSM Session Manager)."
   type        = list(string)
   default     = []
 }
