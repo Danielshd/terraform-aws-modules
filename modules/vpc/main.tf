@@ -4,7 +4,7 @@ resource "aws_vpc" "this" {
   enable_dns_hostnames = true
 
   tags = {
-    Name = "terraform-vpc"
+    Name = "${var.name}-vpc"
   }
 }
 
@@ -12,7 +12,7 @@ resource "aws_internet_gateway" "this" {
   vpc_id = aws_vpc.this.id
 
   tags = {
-    Name = "terraform-igw"
+    Name = "${var.name}-igw"
   }
 }
 
@@ -23,7 +23,7 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "terraform-public-subnet"
+    Name = "${var.name}-public-subnet"
   }
 }
 
@@ -36,7 +36,7 @@ resource "aws_route_table" "public" {
   }
 
   tags = {
-    Name = "terraform-public-rt"
+    Name = "${var.name}-public-rt"
   }
 }
 

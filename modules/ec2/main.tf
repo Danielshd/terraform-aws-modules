@@ -1,5 +1,5 @@
 resource "aws_security_group" "this" {
-  name_prefix = "ec2-sg-"
+  name_prefix = "${var.name}-ec2-"
   description = "EC2 instance security group"
   vpc_id      = var.vpc_id
 
@@ -46,6 +46,6 @@ resource "aws_instance" "this" {
   }
 
   tags = {
-    Name = "terraform-ec2"
+    Name = "${var.name}-ec2"
   }
 }

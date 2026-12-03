@@ -1,3 +1,8 @@
+variable "name" {
+  description = "Name prefix for resources"
+  type        = string
+}
+
 variable "ami_id" {
   description = "AMI ID"
   type        = string
