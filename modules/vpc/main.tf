@@ -26,6 +26,7 @@ resource "aws_internet_gateway" "this" {
 }
 
 resource "aws_subnet" "public" {
+  #checkov:skip=CKV_AWS_130:Public subnet by design: no NAT gateway cost for a demo. The instance has no inbound rules and is reached only through SSM
   vpc_id                  = aws_vpc.this.id
   cidr_block              = var.subnet_cidr
   availability_zone       = var.availability_zone
@@ -61,6 +62,7 @@ resource "aws_route_table_association" "public" {
 data "aws_caller_identity" "current" {}
 
 resource "aws_cloudwatch_log_group" "flow_logs" {
+  #checkov:skip=CKV_AWS_158:Encrypted at rest with the CloudWatch Logs service key. A customer-managed KMS key is out of scope for this demo
   name              = "/vpc/${var.name}/flow-logs"
   retention_in_days = var.flow_log_retention_days
 }

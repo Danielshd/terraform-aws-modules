@@ -25,6 +25,7 @@ provider "aws" {
 }
 
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:Only names[0] is used once, and the subnet's AZ is then fixed in state, so a new AZ appearing cannot move resources
   state = "available"
 }
 

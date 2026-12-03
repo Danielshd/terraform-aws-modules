@@ -42,7 +42,8 @@ jobs:
         with:
           directory: .
           framework: terraform
-          soft_fail: true # report findings without failing the build
+          # Fails the build on any finding. Accepted risks are skipped inline
+          # in the .tf files with a #checkov:skip comment that explains why.
 
   run:
     name: ${{ inputs.action }}

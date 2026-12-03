@@ -1,4 +1,7 @@
 resource "aws_s3_bucket" "this" {
+  #checkov:skip=CKV_AWS_18:Access logging needs a second, dedicated log bucket. Out of scope for a single-bucket demo
+  #checkov:skip=CKV_AWS_144:Cross-region replication doubles cost and is not needed for demo data
+  #checkov:skip=CKV2_AWS_62:No consumer for event notifications in this design
   bucket = var.bucket_name
 }
 
