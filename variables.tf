@@ -1,3 +1,9 @@
+variable "name" {
+  description = "Name prefix for all resources"
+  type        = string
+  default     = "tf-demo"
+}
+
 variable "aws_region" {
   description = "AWS region"
   type        = string

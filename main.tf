@@ -18,13 +18,14 @@ provider "aws" {
 
   default_tags {
     tags = {
-      Project   = "terraform-aws-modules"
+      Project   = var.name
       ManagedBy = "terraform"
     }
   }
 }
 
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:Only names[0] is used once, and the subnet's AZ is then fixed in state, so a new AZ appearing cannot move resources
   state = "available"
 }
 
@@ -41,6 +42,7 @@ data "aws_ami" "al2023" {
 
 module "vpc" {
   source            = "./modules/vpc"
+  name              = var.name
   vpc_cidr          = var.vpc_cidr
   subnet_cidr       = var.subnet_cidr
   availability_zone = data.aws_availability_zones.available.names[0]
@@ -48,6 +50,7 @@ module "vpc" {
 
 module "ec2" {
   source          = "./modules/ec2"
+  name            = var.name
   ami_id          = data.aws_ami.al2023.id
   instance_type   = var.instance_type
   subnet_id       = module.vpc.subnet_id
@@ -57,7 +60,7 @@ module "ec2" {
 
 module "s3" {
   source      = "./modules/s3"
-  bucket_name = "terraform-project-${random_id.bucket.hex}"
+  bucket_name = "${var.name}-${random_id.bucket.hex}"
 }
 
 resource "random_id" "bucket" {
