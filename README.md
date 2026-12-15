@@ -102,3 +102,7 @@ terraform destroy
 | `AccessDenied` on `iam:CreateRole` | `var.name` does not start with the bootstrap `resource_prefix` | Keep both at `tf-demo`, or change them together |
 | `aws ssm start-session` says target not connected | Agent still starting, or no HTTPS egress | Wait about 2 minutes after apply; egress on 443 is required |
 | Checkov fails after a Dependabot bump | A newer Checkov added a check | Fix the resource, or skip inline with a written reason |
+
+## License
+
+[MIT](LICENSE)
