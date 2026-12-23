@@ -2,7 +2,7 @@
 
 ![Terraform CI](https://github.com/Danielshd/terraform-aws-modules/actions/workflows/terraform.yml/badge.svg)
 
-Modular Terraform that provisions a small, secure-by-default AWS environment: a VPC with flow logs, an EC2 instance you reach through SSM (no SSH keys, no open ports) and an encrypted S3 bucket. CI runs format, validation and a Checkov security scan that **fails the build** on every push, and can run an ephemeral apply-then-destroy test on demand using GitHub OIDC (no stored AWS keys).
+Modular Terraform that provisions a small, secure-by-default AWS environment: a VPC with flow logs, an EC2 instance you reach through SSM (no SSH keys, no open ports) and an encrypted S3 bucket. CI runs format, validation, unit tests (`terraform test` with a mocked AWS provider) and a Checkov security scan that **fails the build** on every push, and can run an ephemeral apply-then-destroy test on demand using GitHub OIDC (no stored AWS keys).
 
 ## Architecture
 
@@ -25,7 +25,7 @@ flowchart LR
 | Module | Creates | Notes |
 | --- | --- | --- |
 | `modules/vpc` | VPC, public subnet, internet gateway, route table, flow logs | Default security group locked down; flow logs go to CloudWatch through an IAM role scoped to that one log group |
-| `modules/ec2` | EC2 instance, security group, instance role | SSM Session Manager instead of SSH, IMDSv2 required, encrypted gp3 root, detailed monitoring, egress limited to HTTPS |
+| `modules/ec2` | EC2 instance, security group and rules, instance role | SSM Session Manager instead of SSH, IMDSv2 required, encrypted gp3 root, detailed monitoring, egress limited to HTTPS, SSH CIDRs validated (`/0` rejected) |
 | `modules/s3` | S3 bucket | Versioning, SSE-KMS with bucket keys, old versions expire after 30 days, all public access blocked |
 | `bootstrap/github-oidc` | GitHub OIDC provider and CI role | Applied once by hand. The role trusts only this repo's `sandbox` environment and can manage only `tf-demo-*` IAM roles |
 
@@ -35,7 +35,7 @@ The AMI is looked up at plan time (latest Amazon Linux 2023), so there are no ha
 
 | Trigger | What runs | Touches AWS? |
 | --- | --- | --- |
-| Push / pull request | `terraform fmt`, `validate`, Checkov scan (fails on findings) | No |
+| Push / pull request | `terraform fmt`, `validate`, `terraform test`, Checkov scan (fails on findings) | No |
 | Manual run, `plan` | Plan against the account | Read-only |
 | Manual run, `ephemeral-test` | Apply → print outputs → destroy (destroy always runs) | Yes, short-lived |
 
@@ -53,6 +53,23 @@ Checkov fails the build on any finding. These checks are skipped on purpose, wit
 | `CKV_AWS_144` cross-region replication | S3 bucket | Doubles cost, not needed for demo data |
 | `CKV2_AWS_62` event notifications | S3 bucket | Nothing consumes them in this design |
 | `CKV_AWS_394` AZ data source | `aws_availability_zones` | Only the first AZ is used once; it is then fixed in state |
+
+## Tests
+
+`tests/` holds unit tests for each module, run with `terraform test`. The AWS provider is mocked, so they need no credentials and create nothing.
+
+```bash
+terraform init -backend=false
+terraform test
+```
+
+| File | Checks |
+| --- | --- |
+| `tests/ec2.tftest.hcl` | No inbound rule by default; one SSH rule per given CIDR; `0.0.0.0/0`, malformed CIDRs and CIDRs with host bits are rejected; egress is HTTPS only; IMDSv2 required; root volume encrypted; SSM policy attached |
+| `tests/s3.tftest.hcl` | All four public access block settings on; SSE-KMS; versioning on; old versions expire after 30 days |
+| `tests/vpc.tftest.hcl` | Flow logs record all traffic and are kept 365 days; the flow logs role only trusts this account |
+
+Security group rules are separate `aws_vpc_security_group_ingress_rule` / `egress_rule` resources rather than inline blocks. That is the provider's recommended pattern, and it also makes the rules known at plan time, so the tests can check them.
 
 ## One-time AWS setup (OIDC)
 
@@ -86,13 +103,13 @@ terraform destroy
 | `vpc_cidr` | `10.0.0.0/16` | VPC CIDR |
 | `subnet_cidr` | `10.0.1.0/24` | Public subnet CIDR |
 | `instance_type` | `t3.micro` | EC2 instance type |
-| `ssh_cidr_blocks` | `[]` | CIDRs allowed to SSH (empty = port 22 closed; use SSM) |
+| `ssh_cidr_blocks` | `[]` | IPv4 CIDRs allowed to SSH (empty = port 22 closed; use SSM). `/0` and malformed CIDRs are rejected |
 
 ## Next steps
 
 - Remote state in S3 with native state locking
 - Private subnet with VPC endpoints for SSM, so the instance needs no public IP
-- `terraform test` for module behaviour
+- Integration tests: a `command = apply` test run against the sandbox account from the manual workflow
 
 ## Troubleshooting
 
