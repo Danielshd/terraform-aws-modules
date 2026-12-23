@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   validate:
-    name: fmt / validate / security scan
+    name: fmt / validate / test / security scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,6 +36,9 @@ jobs:
 
       - name: Terraform validate
         run: terraform validate
+
+      - name: Terraform test (mocked AWS provider, no credentials)
+        run: terraform test
 
       - name: Validate bootstrap config
         working-directory: bootstrap/github-oidc

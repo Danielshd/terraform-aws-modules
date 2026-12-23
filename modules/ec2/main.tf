@@ -3,32 +3,34 @@ resource "aws_security_group" "this" {
   description = "EC2 instance security group"
   vpc_id      = var.vpc_id
 
-  # SSH is closed unless you pass explicit CIDRs (never 0.0.0.0/0).
-  # The normal way in is SSM Session Manager, which needs no inbound port.
-  dynamic "ingress" {
-    for_each = length(var.ssh_cidr_blocks) > 0 ? [1] : []
-    content {
-      description = "SSH from allowed CIDRs"
-      from_port   = 22
-      to_port     = 22
-      protocol    = "tcp"
-      cidr_blocks = var.ssh_cidr_blocks
-    }
-  }
-
-  # HTTPS only: enough for SSM and the Amazon Linux package repos.
-  # DNS and NTP go to the VPC resolver and link-local services, which security groups do not filter.
-  egress {
-    description = "HTTPS out (SSM, package updates)"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
+  # Rules are separate resources below, so each one is planned and tested on its own.
   lifecycle {
     create_before_destroy = true
   }
+}
+
+# SSH is closed unless you pass explicit CIDRs (the variable rejects /0).
+# The normal way in is SSM Session Manager, which needs no inbound port.
+resource "aws_vpc_security_group_ingress_rule" "ssh" {
+  for_each = toset(var.ssh_cidr_blocks)
+
+  security_group_id = aws_security_group.this.id
+  description       = "SSH from ${each.value}"
+  ip_protocol       = "tcp"
+  from_port         = 22
+  to_port           = 22
+  cidr_ipv4         = each.value
+}
+
+# HTTPS only: enough for SSM and the Amazon Linux package repos.
+# DNS and NTP go to the VPC resolver and link-local services, which security groups do not filter.
+resource "aws_vpc_security_group_egress_rule" "https" {
+  security_group_id = aws_security_group.this.id
+  description       = "HTTPS out (SSM, package updates)"
+  ip_protocol       = "tcp"
+  from_port         = 443
+  to_port           = 443
+  cidr_ipv4         = "0.0.0.0/0"
 }
 
 # Instance role: SSM Session Manager access instead of SSH keys
